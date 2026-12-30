@@ -1713,8 +1713,8 @@ export function _superRefine<T>(
       if (typeof issue === "string") {
         payload.issues.push(util.issue(issue, payload.value, ch._zod.def));
       } else {
-        // for Zod 3 backwards compatibility
-        const _issue: any = issue;
+        // for Zod 3 backwards compatibility; copy so defaults never land on the caller's object
+        const _issue: any = { ...issue };
         if (_issue.fatal) _issue.continue = false;
         _issue.code ??= "custom";
         if (!("input" in _issue)) _issue.input = payload.value;

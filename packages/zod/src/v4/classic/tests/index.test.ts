@@ -755,6 +755,27 @@ test("z.superRefine preserves explicit nullish issue input", () => {
   }
 });
 
+test("ctx.addIssue does not mutate the issue object it is given", () => {
+  const taken = Object.freeze({ code: "custom", message: "already taken" } as const);
+  const refined = z.string().superRefine((_, ctx) => ctx.addIssue(taken));
+  const transformed = z.transform<string>((_, ctx) => {
+    ctx.addIssue(taken);
+    return _;
+  });
+
+  for (const schema of [refined, transformed]) {
+    const first = z.safeParse(schema, "first", { reportInput: true });
+    const second = z.safeParse(schema, "second", { reportInput: true });
+    expect(first.success).toEqual(false);
+    expect(second.success).toEqual(false);
+    if (!first.success && !second.success) {
+      expect(first.error.issues[0].input).toEqual("first");
+      expect(second.error.issues[0].input).toEqual("second");
+    }
+  }
+  expect(Object.keys(taken)).toEqual(["code", "message"]);
+});
+
 // test("z.superRefine", () => {
 //   const a = z.number([
 //     z.superRefine((val, ctx) => {
